@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eclipse Boss Fight</title>
+<style>
+body { margin:0; overflow:hidden; background:black; font-family:Arial; }
+canvas { display:block; }
+
+#ui {
+position:absolute;
+top:10px;
+left:50%;
+transform:translateX(-50%);
+width:90%;
+color:white;
+}
+
+.bar {
+height:20px;
+background:#333;
+margin:10px 0;
+border-radius:10px;
+overflow:hidden;
+}
+
+.fill {
+height:100%;
+background:lime;
+width:100%;
+transition:width 0.3s;
+}
+
+#bossFill { background:red; }
+
+button {
+padding:10px 20px;
+margin:5px;
+font-size:16px;
+border:none;
+border-radius:8px;
+background:purple;
+color:white;
+}
+</style>
+</head>
+<body>
+
+<div id="ui">
+<div>PLAYER</div>
+<div class="bar"><div id="playerFill" class="fill"></div></div>
+
+<div>BOSS</div>
+<div class="bar"><div id="bossFill" class="fill"></div></div>
+
+<button onclick="attack()">Attack</button>
+<button onclick="ultimate()">ULTIMATE</button>
+</div>
+
+<canvas id="game"></canvas>
+
+<script>
+let canvas = document.getElementById("game");
+let ctx = canvas.getContext("2d");
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let playerHP = 100;
+let bossHP = 300;
+
+let bossX = canvas.width/2;
+let bossY = canvas.height/3;
+let time = 0;
+let ultimateReady = true;
+
+function drawBackground() {
+let gradient = ctx.createLinearGradient(0,0,0,canvas.height);
+gradient.addColorStop(0,"#050014");
+gradient.addColorStop(1,"#12002b");
+ctx.fillStyle = gradient;
+ctx.fillRect(0,0,canvas.width,canvas.height);
+}
+
+function drawBoss() {
+let pulse = Math.sin(time)*10;
+ctx.beginPath();
+ctx.arc(bossX,bossY,70+pulse,0,Math.PI*2);
+ctx.fillStyle = "red";
+ctx.shadowColor="red";
+ctx.shadowBlur=20;
+ctx.fill();
+ctx.shadowBlur=0;
+}
+
+function drawPlayer() {
+ctx.beginPath();
+ctx.arc(canvas.width/2,canvas.height-120,50,0,Math.PI*2);
+ctx.fillStyle="cyan";
+ctx.shadowColor="cyan";
+ctx.shadowBlur=15;
+ctx.fill();
+ctx.shadowBlur=0;
+}
+
+function gameLoop() {
+time += 0.05;
+bossX += Math.sin(time)*1.5;
+
+drawBackground();
+drawBoss();
+drawPlayer();
+
+requestAnimationFrame(gameLoop);
+}
+
+function updateBars(){
+document.getElementById("playerFill").style.width = playerHP + "%";
+document.getElementById("bossFill").style.width = (bossHP/3) + "%";
+}
+
+function attack(){
+let dmg = Math.random()*15+10;
+bossHP -= dmg;
+if(bossHP<0) bossHP=0;
+bossAttack(10);
+updateBars();
+checkEnd();
+}
+
+function ultimate(){
+if(!ultimateReady) return;
+
+ultimateReady=false;
+let dmg = Math.random()*50+50;
+bossHP -= dmg;
+if(bossHP<0) bossHP=0;
+
+flash();
+bossAttack(25);
+updateBars();
+checkEnd();
+
+setTimeout(()=>{ ultimateReady=true; },5000);
+}
+
+function bossAttack(dmg){
+playerHP -= dmg;
+if(playerHP<0) playerHP=0;
+}
+
+function flash(){
+ctx.fillStyle="white";
+ctx.fillRect(0,0,canvas.width,canvas.height);
+}
+
+function checkEnd(){
+if(playerHP<=0){
+alert("YOU DIED");
+location.reload();
+}
+if(bossHP<=0){
+alert("BOSS DEFEATED!");
+location.reload();
+}
+}
+
+updateBars();
+gameLoop();
+</script>
+
+</body>
+</html>

@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Eclipse Final Battle</title>
+<style>
+body { margin:0; overflow:hidden; background:black; }
+#menu{
+position:absolute;
+width:100%; height:100%;
+display:flex;
+justify-content:center;
+align-items:center;
+flex-direction:column;
+background:black;
+color:white;
+font-family:Arial;
+z-index:10;
+}
+button{
+padding:15px 30px;
+font-size:20px;
+background:red;
+color:white;
+border:none;
+border-radius:10px;
+}
+#joystick{
+position:absolute;
+bottom:40px;
+left:40px;
+width:100px;
+height:100px;
+background:rgba(255,255,255,0.2);
+border-radius:50%;
+touch-action:none;
+}
+</style>
+</head>
+<body>
+
+<div id="menu">
+<h1>ECLIPSE: FINAL AWAKENING</h1>
+<button onclick="startGame()">START</button>
+</div>
+
+<div id="joystick"></div>
+
+<audio id="bgm" loop>
+<source src="https://cdn.pixabay.com/audio/2022/03/15/audio_115b9b1f89.mp3" type="audio/mpeg">
+</audio>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.152.2/build/three.min.js"></script>
+
+<script>
+let scene, camera, renderer;
+let player, boss, sword;
+let bossHP = 300;
+let phase2 = false;
+let joystick = document.getElementById("joystick");
+let moveX=0, moveY=0;
+
+function startGame(){
+document.getElementById("menu").style.display="none";
+document.getElementById("bgm").play();
+init();
+animate();
+}
+
+function init(){
+scene = new THREE.Scene();
+scene.background = new THREE.Color(0x000000);
+
+camera = new THREE.PerspectiveCamera(75,window.innerWidth/window.innerHeight,0.1,1000);
+renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(window.innerWidth,window.innerHeight);
+document.body.appendChild(renderer.domElement);
+
+let light = new THREE.PointLight(0xffffff,2);
+light.position.set(5,5,5);
+scene.add(light);
+
+let floorGeo = new THREE.PlaneGeometry(20,20);
+let floorMat = new THREE.MeshStandardMaterial({color:0x111111});
+let floor = new THREE.Mesh(floorGeo,floorMat);
+floor.rotation.x = -Math.PI/2;
+scene.add(floor);
+
+// Player
+player = new THREE.Mesh(
+new THREE.BoxGeometry(1,2,1),
+new THREE.MeshStandardMaterial({color:0x00ffff})
+);
+player.position.y=1;
+scene.add(player);
+
+// Sword
+sword = new THREE.Mesh(
+new THREE.BoxGeometry(0.2,1.5,0.2),
+new THREE.MeshStandardMaterial({color:0xffffff})
+);
+sword.position.set(0.7,1.5,0);
+player.add(sword);
+
+// Boss
+boss = new THREE.Mesh(
+new THREE.SphereGeometry(1.5,32,32),
+new THREE.MeshStandardMaterial({color:0xff0000})
+);
+boss.position.set(0,2,-8);
+scene.add(boss);
+
+camera.position.set(0,5,12);
+
+// Cinematic intro movement
+let introTime = 0;
+let introInterval = setInterval(()=>{
+camera.position.z -= 0.2;
+introTime+=0.2;
+if(introTime>5){
+clearInterval(introInterval);
+}
+},30);
+
+window.addEventListener("click", attack);
+setupJoystick();
+}
+
+function attack(){
+bossHP -= 20;
+
+// Sword slash animation
+sword.rotation.z = -1;
+setTimeout(()=>{ sword.rotation.z=0; },150);
+
+// Particle explosion
+let particle = new THREE.Mesh(
+new THREE.SphereGeometry(0.5,8,8),
+new THREE.MeshBasicMaterial({color:0xffff00})
+);
+particle.position.copy(boss.position);
+scene.add(particle);
+setTimeout(()=>{ scene.remove(particle); },300);
+
+// Phase 2
+if(bossHP <= 150 && !phase2){
+phase2=true;
+boss.material.color.set(0x9900ff);
+boss.scale.set(1.5,1.5,1.5);
+}
+
+// Boss defeat
+if(bossHP<=0){
+alert("YOU HAVE WON THE WAR!");
+location.reload();
+}
+}
+
+function setupJoystick(){
+joystick.addEventListener("touchmove", e=>{
+let touch = e.touches[0];
+let rect = joystick.getBoundingClientRect();
+moveX = (touch.clientX - rect.left - 50)/50;
+moveY = (touch.clientY - rect.top - 50)/50;
+});
+joystick.addEventListener("touchend", ()=>{
+moveX=0; moveY=0;
+});
+}
+
+function animate(){
+requestAnimationFrame(animate);
+
+player.position.x += moveX*0.1;
+player.position.z += moveY*0.1;
+
+boss.rotation.y += 0.02;
+
+renderer.render(scene,camera);
+}
+</script>
+
+</body>
+</html>
